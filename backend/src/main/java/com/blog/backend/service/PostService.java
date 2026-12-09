@@ -1,0 +1,64 @@
+package com.blog.backend.service;
+
+import com.blog.backend.dto.PostRequest;
+import com.blog.backend.dto.PostResponse;
+import com.blog.backend.entity.Post;
+import com.blog.backend.entity.User;
+import com.blog.backend.repository.PostRepository;
+import com.blog.backend.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class PostService {
+
+    private final PostRepository postRepository;
+    private final UserRepository userRepository;
+
+    public PostService(PostRepository postRepository, UserRepository userRepository) {
+        this.postRepository = postRepository;
+        this.userRepository = userRepository;
+    }
+
+    @Transactional
+    public PostResponse create(PostRequest request) {
+        User author = userRepository.findById(request.authorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        Post post = new Post();
+        post.setTitle(request.title());
+        post.setContent(request.content());
+        post.setAuthor(author);
+
+        return toResponse(postRepository.save(post));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostResponse> list(String search, Pageable pageable) {
+        Page<Post> page = (search == null || search.isBlank())
+                ? postRepository.findAll(pageable)
+                : postRepository.findByTitleContainingIgnoreCase(search, pageable);
+        return page.map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public PostResponse get(Long id) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
+        return toResponse(post);
+    }
+
+    private PostResponse toResponse(Post post) {
+        return new PostResponse(
+                post.getId(),
+                post.getTitle(),
+                post.getContent(),
+                post.getAuthor().getName(),
+                post.getCreatedAt()
+        );
+    }
+}
