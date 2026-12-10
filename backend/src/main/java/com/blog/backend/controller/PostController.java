@@ -2,6 +2,7 @@ package com.blog.backend.controller;
 
 import com.blog.backend.dto.PostRequest;
 import com.blog.backend.dto.PostResponse;
+import com.blog.backend.dto.PostUpdateRequest;
 import com.blog.backend.service.PostService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -38,5 +39,16 @@ public class PostController {
     @GetMapping("/{id}")
     public PostResponse get(@PathVariable Long id) {
         return postService.get(id);
+    }
+
+    @PutMapping("/{id}")
+    public PostResponse update(@PathVariable Long id, @Valid @RequestBody PostUpdateRequest request) {
+        return postService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        postService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

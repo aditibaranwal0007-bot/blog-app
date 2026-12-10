@@ -2,6 +2,7 @@ package com.blog.backend.service;
 
 import com.blog.backend.dto.PostRequest;
 import com.blog.backend.dto.PostResponse;
+import com.blog.backend.dto.PostUpdateRequest;
 import com.blog.backend.entity.Post;
 import com.blog.backend.entity.User;
 import com.blog.backend.repository.PostRepository;
@@ -47,9 +48,25 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public PostResponse get(Long id) {
-        Post post = postRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
+        return toResponse(findPost(id));
+    }
+
+    @Transactional
+    public PostResponse update(Long id, PostUpdateRequest request) {
+        Post post = findPost(id);
+        post.setTitle(request.title());
+        post.setContent(request.content());
         return toResponse(post);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        postRepository.delete(findPost(id));
+    }
+
+    private Post findPost(Long id) {
+        return postRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
     }
 
     private PostResponse toResponse(Post post) {
