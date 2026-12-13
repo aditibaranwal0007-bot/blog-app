@@ -26,9 +26,10 @@ public class PostService {
     }
 
     @Transactional
-    public PostResponse create(PostRequest request) {
-        User author = userRepository.findById(request.authorId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    public PostResponse create(PostRequest request, String email) {
+        // the author is the logged-in user (taken from the token)
+        User author = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         Post post = new Post();
         post.setTitle(request.title());
@@ -52,16 +53,26 @@ public class PostService {
     }
 
     @Transactional
-    public PostResponse update(Long id, PostUpdateRequest request) {
+    public PostResponse update(Long id, PostUpdateRequest request, String email, boolean admin) {
         Post post = findPost(id);
+        checkOwner(post, email, admin);   // only the owner (or an admin) may edit
         post.setTitle(request.title());
         post.setContent(request.content());
         return toResponse(post);
     }
 
     @Transactional
-    public void delete(Long id) {
-        postRepository.delete(findPost(id));
+    public void delete(Long id, String email, boolean admin) {
+        Post post = findPost(id);
+        checkOwner(post, email, admin);   // only the owner (or an admin) may delete
+        postRepository.delete(post);
+    }
+
+    // The ownership check: 403 Forbidden if it is not your post
+    private void checkOwner(Post post, String email, boolean admin) {
+        if (!admin && !post.getAuthor().getEmail().equals(email)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only change your own posts");
+        }
     }
 
     private Post findPost(Long id) {

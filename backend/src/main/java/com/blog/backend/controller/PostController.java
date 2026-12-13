@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,9 +24,13 @@ public class PostController {
         this.postService = postService;
     }
 
+    // "Authentication" = the logged-in user. Spring fills it from the token.
+    // authentication.getName() gives the email.
     @PostMapping
-    public ResponseEntity<PostResponse> create(@Valid @RequestBody PostRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(postService.create(request));
+    public ResponseEntity<PostResponse> create(@Valid @RequestBody PostRequest request,
+                                               Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(postService.create(request, authentication.getName()));
     }
 
     @GetMapping
@@ -42,13 +47,21 @@ public class PostController {
     }
 
     @PutMapping("/{id}")
-    public PostResponse update(@PathVariable Long id, @Valid @RequestBody PostUpdateRequest request) {
-        return postService.update(id, request);
+    public PostResponse update(@PathVariable Long id,
+                               @Valid @RequestBody PostUpdateRequest request,
+                               Authentication authentication) {
+        return postService.update(id, request, authentication.getName(), isAdmin(authentication));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        postService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        postService.delete(id, authentication.getName(), isAdmin(authentication));
         return ResponseEntity.noContent().build();
+    }
+
+    // true if the logged-in user has the ADMIN role
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 }

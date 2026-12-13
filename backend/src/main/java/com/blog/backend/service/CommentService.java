@@ -31,11 +31,11 @@ public class CommentService {
     }
 
     @Transactional
-    public CommentResponse add(Long postId, CommentRequest request) {
+    public CommentResponse add(Long postId, CommentRequest request, String email) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Post not found"));
-        User author = userRepository.findById(request.authorId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        User author = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
 
         Comment comment = new Comment();
         comment.setText(request.text());
@@ -57,9 +57,13 @@ public class CommentService {
     }
 
     @Transactional
-    public void delete(Long commentId) {
+    public void delete(Long commentId, String email, boolean admin) {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
+        // only the comment's owner (or an admin) may delete it
+        if (!admin && !comment.getAuthor().getEmail().equals(email)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own comments");
+        }
         commentRepository.delete(comment);
     }
 
